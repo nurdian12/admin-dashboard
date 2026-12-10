@@ -26,13 +26,13 @@ Dokumen ini menjabarkan rencana pengembangan aplikasi **Admin Dashboard** menggu
 ## 3. Ruang Lingkup & Pembagian Fase
 
 ### Fase 1 — MVP (Minimum Viable Product)
-Fokus pada fondasi proyek, autentikasi, layout utama, dan modul CRUD inti.
-- Setup Vite + React + Tailwind CSS + ESLint/Prettier.
-- Sistem Login, Logout, dan proteksi route (`ProtectedRoute`).
+Fokus pada fondasi proyek, database Next.js + Prisma, autentikasi, layout utama, dan modul CRUD inti.
+- Setup Next.js (App Router) + Tailwind CSS + ESLint/Prettier.
+- Setup **Prisma ORM** dengan **PostgreSQL** (atau **SQLite** untuk local development) & jalankan migrasi awal (`User`, `Product`, `Order`).
+- Sistem Login, Logout, dan proteksi route menggunakan Next.js Middleware (`src/middleware.js`).
 - Layout utama: Sidebar (collapsible), Topbar, Breadcrumb, dan halaman 404/403.
 - Dashboard Overview dengan KPI cards dan 1–2 grafik utama.
-- Modul **User Management** (Read, Create, Update, Delete, Search, Pagination).
-- Integrasi dengan Mock API / JSON Server atau Backend REST API.
+- Modul **User Management** (Read, Create, Update, Delete, Search, Pagination) terhubung langsung ke Next.js Route Handlers (`/api/users`).
 
 ### Fase 2 — Core Business Modules & UX Polish
 Fokus pada fitur bisnis tambahan dan peningkatan produktivitas admin.
@@ -83,7 +83,7 @@ Sebuah fitur dianggap selesai apabila:
 
 | Risiko | Dampak | Mitigasi |
 | :--- | :--- | :--- |
-| **API Backend belum siap** | Pengembangan UI terhambat | Gunakan **MSW (Mock Service Worker)** atau **JSON Server** berdasarkan kontrak di `DATABASE_AND_API.md`. |
+| **Koneksi database lambat / connection limit di Next.js** | Error saat hot-reload dev | Gunakan pola **Prisma Client Singleton** di `src/lib/prisma.js` agar tidak membuat koneksi baru di setiap HMR. |
 | **State global menjadi berantakan** | Sulit debug & banyak re-render | Pisahkan *Server State* (TanStack Query) dan *Client UI State* (Zustand). |
 | **Performa tabel lambat saat data besar** | UI terasa lag | Wajib gunakan *server-side pagination*, *debounced search*, dan hindari render seluruh row sekaligus. |
 | **Akses tidak sah ke halaman admin** | Celah keamanan | Terapkan validasi role di frontend (`RoleGuard`) **dan** pastikan backend memvalidasi JWT & role di setiap endpoint. |

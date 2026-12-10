@@ -1,6 +1,6 @@
 # React JS Admin Dashboard
 
-Repository ini berisi **perencanaan proyek (project planning)** dan **dokumentasi teknis** untuk pengembangan **Admin Dashboard** berbasis **React JS**.
+Repository ini berisi **perencanaan proyek (project planning)** dan **dokumentasi teknis** untuk pengembangan **Admin Dashboard** berbasis **React JS / Next.js** dengan **Prisma ORM + PostgreSQL (atau SQLite untuk dev)** sebagai layer database.
 
 ---
 
@@ -10,7 +10,7 @@ Repository ini berisi **perencanaan proyek (project planning)** dan **dokumentas
 | :--- | :--- |
 | **Nama Proyek** | React Admin Dashboard |
 | **Tujuan** | Membangun panel admin modern yang cepat, modular, responsif, dan mendukung Role-Based Access Control (RBAC) |
-| **Tech Stack Utama** | React JS, Vite, Tailwind CSS, React Router, TanStack Query, Zustand |
+| **Tech Stack Utama** | React JS (Next.js App Router), Tailwind CSS, TanStack Query, Zustand, Prisma ORM, PostgreSQL |
 | **Bahasa** | JavaScript / TypeScript (disarankan TypeScript untuk skalabilitas) |
 | **Status** | Planning & Documentation |
 
@@ -46,32 +46,27 @@ Repository ini berisi **perencanaan proyek (project planning)** dan **dokumentas
 admin-dashboard/
 ├── docs/                       # Dokumentasi proyek & arsitektur
 │   ├── PROJECT_PLAN.md         # Rencana proyek, timeline, sprint, dan risiko
-│   ├── ARCHITECTURE.md         # Arsitektur React, state management, & folder
-│   ├── DATABASE_AND_API.md     # Kontrak API & skema data
+│   ├── ARCHITECTURE.md         # Arsitektur Next.js + React, Prisma, & folder
+│   ├── DATABASE_AND_API.md     # Skema database Prisma & Next.js API Route Handlers
 │   └── UI_UX_GUIDELINES.md     # Panduan desain, layout, & komponen UI
+├── prisma/
+│   ├── schema.prisma           # Definisi model database (User, Product, Order)
+│   └── seed.js                 # Data awal (admin default & dummy data)
 ├── public/                     # Static assets (favicon, logo)
 ├── src/
-│   ├── api/                    # Axios/Fetch instance & service endpoints
-│   ├── assets/                 # Gambar, ikon, dan font lokal
-│   ├── components/             # Komponen reusable
+│   ├── app/                    # Next.js App Router (pages & API routes)
+│   │   ├── api/                # Route Handlers (auth, users, products, orders)
+│   │   ├── (auth)/login/       # Halaman login
+│   │   └── (dashboard)/        # Halaman dashboard (users, products, orders, settings)
+│   ├── components/             # Komponen React reusable
 │   │   ├── ui/                 # Button, Input, Modal, Table, Badge
 │   │   ├── charts/             # Wrapper komponen chart
 │   │   └── layout/             # Sidebar, Topbar, Breadcrumb, Footer
 │   ├── constants/              # Menu config, roles, status enums
 │   ├── hooks/                  # Custom hooks (useAuth, useDebounce, dll.)
-│   ├── pages/                  # Halaman berbasis route
-│   │   ├── auth/               # Login, ForgotPassword
-│   │   ├── dashboard/          # Overview analytics
-│   │   ├── users/              # User list & detail
-│   │   ├── products/           # Product CRUD
-│   │   ├── orders/             # Order list & invoice
-│   │   └── settings/           # App & profile settings
-│   ├── routes/                 # Konfigurasi React Router & ProtectedRoute
-│   ├── store/                  # Global client state (Zustand)
-│   ├── utils/                  # Formatter (tanggal, mata uang), validator
-│   ├── App.jsx
-│   └── main.jsx
-├── .env.example                # Contoh environment variables
+│   ├── lib/                    # Prisma client singleton, auth helper, utils
+│   └── store/                  # Global client state (Zustand)
+├── .env.example                # Contoh environment variables (DATABASE_URL, dll.)
 ├── .gitignore
 ├── CONTRIBUTING.md             # Panduan kontribusi & Git workflow
 ├── package.json
@@ -93,15 +88,15 @@ admin-dashboard/
 ## Rencana Setup Pengembangan (Saat Implementasi Dimulai)
 
 ```bash
-# 1. Inisialisasi proyek dengan Vite (React)
-npm create vite@latest . -- --template react
+# 1. Inisialisasi proyek Next.js (React JS full-stack)
+npx create-next-app@latest . --js --tailwind --eslint --app --src-dir
 
-# 2. Install dependensi utama
-npm install react-router-dom @tanstack/react-query zustand axios lucide-react recharts
+# 2. Install dependensi utama (UI, State, Database ORM)
+npm install @tanstack/react-query zustand lucide-react recharts prisma @prisma/client bcryptjs jose
 
-# 3. Install Tailwind CSS
-npm install -D tailwindcss postcss autoprefixer
-npx tailwindcss init -p
+# 3. Inisialisasi Prisma & migrasi database
+npx prisma init
+npx prisma migrate dev --name init
 
 # 4. Jalankan development server
 npm run dev

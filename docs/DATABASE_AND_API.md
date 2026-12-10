@@ -1,12 +1,112 @@
-# API & Data Specification
+# Database (Prisma) & Next.js API Specification
 
-Dokumen ini mendefinisikan kontrak REST API dan skema data yang menjadi acuan antara tim Frontend (React JS) dan Backend (atau Mock API).
+Dokumen ini mendefinisikan skema database menggunakan **Prisma ORM** (PostgreSQL / SQLite) serta kontrak **Next.js App Router API Route Handlers** (`/api/*`).
 
 ---
 
-## 1. Standar Format Response
+## 1. Skema Database (`prisma/schema.prisma`)
 
-### Sukses (Single / List)
+```prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // Bisa diganti "sqlite" untuk local dev cepat
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ProductStatus {
+  PUBLISHED
+  DRAFT
+  OUT_OF_STOCK
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(VIEWER)
+  status       UserStatus    @default(ACTIVE)
+  avatarUrl    String?
+  lastLoginAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  activities   ActivityLog[]
+}
+
+model Product {
+  id         String        @id @default(cuid())
+  sku        String        @unique
+  name       String
+  category   String
+  price      Int
+  stock      Int           @default(0)
+  status     ProductStatus @default(DRAFT)
+  imageUrl   String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  orderItems OrderItem[]
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  orderNumber   String      @unique
+  customerName  String
+  customerEmail String
+  totalAmount   Int
+  status        OrderStatus @default(PENDING)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  items         OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  target    String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+```
+
+---
+
+## 2. Standar Format Response Next.js Route Handler
+
+### Sukses (`NextResponse.json(..., { status: 200 })`)
 ```json
 {
   "success": true,
@@ -20,9 +120,8 @@ Dokumen ini mendefinisikan kontrak REST API dan skema data yang menjadi acuan an
   }
 }
 ```
-> Field `meta` hanya disertakan pada endpoint yang menggunakan pagination.
 
-### Error
+### Error (`400`, `401`, `403`, `404`, `500`)
 ```json
 {
   "success": false,
@@ -38,89 +137,35 @@ Dokumen ini mendefinisikan kontrak REST API dan skema data yang menjadi acuan an
 
 ---
 
-## 2. Daftar Endpoint Utama
+## 3. Daftar Next.js API Route Handlers (`src/app/api/`)
 
-### A. Authentication (`/api/auth`)
-| Method | Endpoint | Deskripsi |
+### A. Authentication
+| Method | Route File | Deskripsi |
 | :--- | :--- | :--- |
-| `POST` | `/api/auth/login` | Login dengan email & password, mengembalikan token & profil |
-| `POST` | `/api/auth/refresh` | Memperbarui `accessToken` menggunakan `refreshToken` |
-| `POST` | `/api/auth/logout` | Menghapus sesi / invalidate refresh token |
-| `GET` | `/api/auth/me` | Mengambil profil user yang sedang login |
+| `POST` | `src/app/api/auth/login/route.js` | Verifikasi email & password (`bcryptjs`), set HTTP-Only Cookie JWT |
+| `POST` | `src/app/api/auth/logout/route.js` | Hapus cookie sesi |
+| `GET` | `src/app/api/auth/me/route.js` | Mengambil profil user aktif dari JWT cookie |
 
-### B. Dashboard Analytics (`/api/analytics`)
-| Method | Endpoint | Deskripsi |
+### B. Dashboard Analytics
+| Method | Route File | Deskripsi |
 | :--- | :--- | :--- |
-| `GET` | `/api/analytics/summary` | KPI cards (total user, revenue, total order, growth %) |
-| `GET` | `/api/analytics/revenue-chart?range=30d` | Data time-series untuk grafik pendapatan |
-| `GET` | `/api/analytics/recent-activities` | Log aktivitas terbaru sistem/admin |
+| `GET` | `src/app/api/analytics/summary/route.js` | Agregasi Prisma (`count`, `aggregate._sum`) untuk KPI cards |
+| `GET` | `src/app/api/analytics/revenue-chart/route.js` | Data time-series pendapatan berdasarkan rentang tanggal |
+| `GET` | `src/app/api/analytics/activities/route.js` | Log aktivitas terbaru dari tabel `ActivityLog` |
 
-### C. User Management (`/api/users`)
-| Method | Endpoint | Query / Body | Deskripsi |
+### C. User Management
+| Method | Route File | Query / Body | Deskripsi |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/users` | `?page=1&limit=10&search=&role=&status=` | Daftar user dengan pagination & filter |
-| `GET` | `/api/users/:id` | - | Detail user berdasarkan ID |
-| `POST` | `/api/users` | `{ name, email, password, role }` | Tambah user baru |
-| `PATCH` | `/api/users/:id` | `{ name, role, status }` | Update data/role/status user |
-| `DELETE` | `/api/users/:id` | - | Hapus atau soft-delete user |
+| `GET` | `src/app/api/users/route.js` | `?page=1&limit=10&search=&role=&status=` | Query `prisma.user.findMany` + `count` |
+| `POST` | `src/app/api/users/route.js` | `{ name, email, password, role }` | Hash password & `prisma.user.create` |
+| `GET` | `src/app/api/users/[id]/route.js` | - | Detail user (`prisma.user.findUnique`) |
+| `PATCH` | `src/app/api/users/[id]/route.js` | `{ name, role, status }` | Update user (`prisma.user.update`) |
+| `DELETE` | `src/app/api/users/[id]/route.js` | - | Hapus user (`prisma.user.delete`) |
 
-### D. Product Management (`/api/products`)
-| Method | Endpoint | Query / Body | Deskripsi |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/products` | `?page=1&limit=10&search=&category=` | Daftar produk |
-| `POST` | `/api/products` | `multipart/form-data` atau JSON | Tambah produk baru |
-| `PATCH` | `/api/products/:id` | `{ name, price, stock, status }` | Update produk |
-| `DELETE` | `/api/products/:id` | - | Hapus produk |
-
-### E. Order Management (`/api/orders`)
-| Method | Endpoint | Query / Body | Deskripsi |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/orders` | `?page=1&limit=10&status=&startDate=&endDate=` | Daftar transaksi |
-| `GET` | `/api/orders/:id` | - | Detail transaksi & item |
-| `PATCH` | `/api/orders/:id/status` | `{ status }` | Update status (`pending`, `paid`, `shipped`, `completed`, `cancelled`) |
-
----
-
-## 3. Model Data Utama
-
-### User
-```typescript
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: 'super_admin' | 'admin' | 'editor' | 'viewer';
-  status: 'active' | 'inactive';
-  avatarUrl?: string;
-  lastLoginAt?: string;
-  createdAt: string;
-}
-```
-
-### Product
-```typescript
-interface Product {
-  id: string;
-  sku: string;
-  name: string;
-  category: string;
-  price: number;
-  stock: number;
-  status: 'published' | 'draft' | 'out_of_stock';
-  imageUrl?: string;
-  createdAt: string;
-}
-```
-
-### Order
-```typescript
-interface Order {
-  id: string;
-  orderNumber: string;
-  customerName: string;
-  customerEmail: string;
-  totalAmount: number;
-  status: 'pending' | 'paid' | 'shipped' | 'completed' | 'cancelled';
-  createdAt: string;
-}
-```
+### D. Product & Order Management
+| Method | Route File | Deskripsi |
+| :--- | :--- | :--- |
+| `GET/POST` | `src/app/api/products/route.js` | Daftar produk & tambah produk baru |
+| `PATCH/DELETE` | `src/app/api/products/[id]/route.js` | Update atau hapus produk |
+| `GET` | `src/app/api/orders/route.js` | Daftar transaksi dengan filter status & tanggal |
+| `PATCH` | `src/app/api/orders/[id]/route.js` | Update status pesanan (`PENDING` -> `PAID` -> `COMPLETED`) |

@@ -70,7 +70,7 @@ flowchart LR
 
 ## 5. Kriteria Selesai (Definition of Done)
 
-Sebuah fitur dianggap selesai apabila:
+Sebuah fitu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        r dianggap selesai apabila:
 1. Komponen berjalan sesuai spesifikasi tanpa error di console browser.
 2. Responsif pada ukuran layar Desktop (`>= 1280px`), Tablet (`768px`), dan Mobile (`375px`).
 3. Menangani state **Loading**, **Empty**, dan **Error** dengan baik.

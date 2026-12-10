@@ -13,10 +13,16 @@ node_modules
 .pnp.js
 
 # Build outputs
+.next
+out
 dist
 dist-ssr
 build
 *.local
+
+# Prisma SQLite local db
+prisma/*.db
+prisma/*.db-journal
 
 # Environment variables
 .env

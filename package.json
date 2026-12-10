@@ -1,0 +1,42 @@
+{
+  "name": "admin-dashboard",
+  "version": "1.0.0",
+  "description": "Repository ini berisi **perencanaan proyek (project planning)** dan **dokumentasi teknis** untuk pengembangan **Admin Dashboard** berbasis **React JS / Next.js** dengan **Prisma ORM + PostgreSQL (atau SQLite untuk dev)** sebagai layer database.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "db:push": "prisma db push",
+    "db:seed": "node prisma/seed.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nurdian12/admin-dashboard.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/nurdian12/admin-dashboard/issues"
+  },
+  "homepage": "https://github.com/nurdian12/admin-dashboard#readme",
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.3.1",
+    "lucide-react": "^1.89.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "postcss": "^8.5.34",
+    "prisma": "^6.19.3",
+    "tailwindcss": "^4.3.5"
+  }
+}

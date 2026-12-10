@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2, Pencil } from "lucide-react";
 
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
-  const [showModal, setShowModal] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
+  const [editUser, setEditUser] = useState(null);
   const [form, setForm] = useState({ name: "", email: "", password: "", role: "VIEWER" });
   const [error, setError] = useState("");
 
@@ -37,8 +38,30 @@ export default function UsersPage() {
       setError(json.message || "Gagal menambah user");
       return;
     }
-    setShowModal(false);
+    setShowCreate(false);
     setForm({ name: "", email: "", password: "", role: "VIEWER" });
+    loadUsers();
+  }
+
+  async function handleUpdate(e) {
+    e.preventDefault();
+    if (!editUser) return;
+    setError("");
+    const res = await fetch(`/api/users/${editUser.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: editUser.name,
+        role: editUser.role,
+        status: editUser.status,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.message || "Gagal memperbarui user");
+      return;
+    }
+    setEditUser(null);
     loadUsers();
   }
 
@@ -76,7 +99,10 @@ export default function UsersPage() {
         </div>
 
         <button
-          onClick={() => setShowModal(true)}
+          onClick={() => {
+            setError("");
+            setShowCreate(true);
+          }}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium cursor-pointer"
         >
           <Plus className="w-4 h-4" />
@@ -116,7 +142,17 @@ export default function UsersPage() {
                     {u.status}
                   </span>
                 </td>
-                <td className="py-3 px-4 text-right">
+                <td className="py-3 px-4 text-right space-x-1">
+                  <button
+                    onClick={() => {
+                      setError("");
+                      setEditUser({ ...u });
+                    }}
+                    className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 cursor-pointer"
+                    title="Edit User"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
                   <button
                     onClick={() => handleDelete(u.id)}
                     className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 cursor-pointer"
@@ -131,7 +167,7 @@ export default function UsersPage() {
         </table>
       </div>
 
-      {showModal && (
+      {showCreate && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6">
             <h3 className="font-semibold text-base mb-4">Tambah User Baru</h3>
@@ -173,7 +209,7 @@ export default function UsersPage() {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => setShowCreate(false)}
                   className="px-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
                 >
                   Batal
@@ -183,6 +219,66 @@ export default function UsersPage() {
                   className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white font-medium cursor-pointer"
                 >
                   Simpan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {editUser && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6">
+            <h3 className="font-semibold text-base mb-4">Edit User</h3>
+            {error && <p className="text-xs text-red-600 mb-3">{error}</p>}
+            <form onSubmit={handleUpdate} className="space-y-3">
+              <div>
+                <label className="block text-xs text-slate-500 mb-1">Nama</label>
+                <input
+                  type="text"
+                  required
+                  value={editUser.name}
+                  onChange={(e) => setEditUser({ ...editUser, name: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-slate-500 mb-1">Role</label>
+                <select
+                  value={editUser.role}
+                  onChange={(e) => setEditUser({ ...editUser, role: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                >
+                  <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                  <option value="ADMIN">ADMIN</option>
+                  <option value="EDITOR">EDITOR</option>
+                  <option value="VIEWER">VIEWER</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-slate-500 mb-1">Status</label>
+                <select
+                  value={editUser.status}
+                  onChange={(e) => setEditUser({ ...editUser, status: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                >
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="INACTIVE">INACTIVE</option>
+                </select>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditUser(null)}
+                  className="px-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white font-medium cursor-pointer"
+                >
+                  Simpan Perubahan
                 </button>
               </div>
             </form>

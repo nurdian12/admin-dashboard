@@ -32,6 +32,7 @@ export default function DashboardShell({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dark, setDark] = useState(false);
   const [user, setUser] = useState(null);
+  const [appName, setAppName] = useState("AdminPanel");
 
   useEffect(() => {
     const saved = localStorage.getItem("theme");
@@ -43,6 +44,12 @@ export default function DashboardShell({ children }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
         if (res?.data) setUser(res.data);
+      })
+      .catch(() => {});
+    fetch("/api/settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res?.data?.appName) setAppName(res.data.appName);
       })
       .catch(() => {});
   }, []);
@@ -83,7 +90,7 @@ export default function DashboardShell({ children }) {
               <LayoutDashboard className="w-4 h-4" />
             </div>
             {!collapsed && (
-              <span className="font-bold text-sm truncate">AdminPanel</span>
+              <span className="font-bold text-sm truncate">{appName}</span>
             )}
           </div>
           <button

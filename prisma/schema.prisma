@@ -65,3 +65,11 @@ model ActivityLog {
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+model AppSetting {
+  id           String   @id @default("default")
+  appName      String   @default("AdminPanel")
+  tagline      String   @default("Panel Administrasi Bisnis")
+  supportEmail String   @default("support@dashboard.dev")
+  updatedAt    DateTime @updatedAt
+}

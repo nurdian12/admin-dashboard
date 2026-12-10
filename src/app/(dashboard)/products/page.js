@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
 
 function formatIDR(num) {
   return new Intl.NumberFormat("id-ID", {
@@ -13,7 +13,8 @@ function formatIDR(num) {
 
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
-  const [showModal, setShowModal] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
+  const [editProduct, setEditProduct] = useState(null);
   const [form, setForm] = useState({
     sku: "",
     name: "",
@@ -40,10 +41,30 @@ export default function ProductsPage() {
       body: JSON.stringify(form),
     });
     if (res.ok) {
-      setShowModal(false);
+      setShowCreate(false);
       setForm({ sku: "", name: "", category: "Electronics", price: "", stock: "" });
       loadProducts();
     }
+  }
+
+  async function handleUpdate(e) {
+    e.preventDefault();
+    if (!editProduct) return;
+    const res = await fetch(`/api/products/${editProduct.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editProduct),
+    });
+    if (res.ok) {
+      setEditProduct(null);
+      loadProducts();
+    }
+  }
+
+  async function handleDelete(id) {
+    if (!confirm("Yakin ingin menghapus produk ini?")) return;
+    await fetch(`/api/products/${id}`, { method: "DELETE" });
+    loadProducts();
   }
 
   return (
@@ -53,7 +74,7 @@ export default function ProductsPage() {
           Total {products.length} produk terdaftar di database Prisma
         </p>
         <button
-          onClick={() => setShowModal(true)}
+          onClick={() => setShowCreate(true)}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium cursor-pointer"
         >
           <Plus className="w-4 h-4" />
@@ -71,6 +92,7 @@ export default function ProductsPage() {
               <th className="py-3 px-4">Harga</th>
               <th className="py-3 px-4">Stok</th>
               <th className="py-3 px-4">Status</th>
+              <th className="py-3 px-4 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
@@ -86,13 +108,29 @@ export default function ProductsPage() {
                     {p.status}
                   </span>
                 </td>
+                <td className="py-3 px-4 text-right space-x-1">
+                  <button
+                    onClick={() => setEditProduct({ ...p })}
+                    className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 cursor-pointer"
+                    title="Edit Produk"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(p.id)}
+                    className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 cursor-pointer"
+                    title="Hapus Produk"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {showModal && (
+      {showCreate && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6">
             <h3 className="font-semibold text-base mb-4">Tambah Produk</h3>
@@ -142,7 +180,7 @@ export default function ProductsPage() {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => setShowCreate(false)}
                   className="px-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
                 >
                   Batal
@@ -152,6 +190,70 @@ export default function ProductsPage() {
                   className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white font-medium cursor-pointer"
                 >
                   Simpan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {editProduct && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6">
+            <h3 className="font-semibold text-base mb-4">Edit Produk</h3>
+            <form onSubmit={handleUpdate} className="space-y-3">
+              <input
+                type="text"
+                required
+                value={editProduct.name}
+                onChange={(e) => setEditProduct({ ...editProduct, name: e.target.value })}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent"
+              />
+              <input
+                type="text"
+                required
+                value={editProduct.category}
+                onChange={(e) => setEditProduct({ ...editProduct, category: e.target.value })}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="number"
+                  required
+                  value={editProduct.price}
+                  onChange={(e) => setEditProduct({ ...editProduct, price: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent"
+                />
+                <input
+                  type="number"
+                  required
+                  value={editProduct.stock}
+                  onChange={(e) => setEditProduct({ ...editProduct, stock: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent"
+                />
+              </div>
+              <select
+                value={editProduct.status}
+                onChange={(e) => setEditProduct({ ...editProduct, status: e.target.value })}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+              >
+                <option value="PUBLISHED">PUBLISHED</option>
+                <option value="DRAFT">DRAFT</option>
+                <option value="OUT_OF_STOCK">OUT_OF_STOCK</option>
+              </select>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditProduct(null)}
+                  className="px-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white font-medium cursor-pointer"
+                >
+                  Simpan Perubahan
                 </button>
               </div>
             </form>
